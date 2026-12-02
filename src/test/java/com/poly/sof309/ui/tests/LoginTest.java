@@ -1,54 +1,40 @@
 package com.poly.sof309.ui.tests;
 
 import com.poly.sof309.ui.pages.LoginPage;
-import org.junit.jupiter.api.*;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
-import java.time.Duration;
+import org.testng.Assert;
+import org.testng.annotations.DataProvider;
+import org.testng.annotations.Test;
 
 /**
- * =========================================================================
- * [Y4] KỊCH BẢN CHẠY SELENIUM TEST TRÊN TRÌNH DUYỆT THỰC TẾ
- * Hỗ trợ cả chế độ có giao diện (Local) và chế độ Headless (GitHub Actions).
- * =========================================================================
+ * [Y4 - Tuần 3 & 4] Kịch bản kiểm thử đăng nhập Admin FOODGO bằng Selenium POM + TestNG DataProvider.
  */
-public class LoginTest {
-    private WebDriver driver;
-    private LoginPage loginPage;
-    private final String BASE_URL = "http://localhost:8080/login"; // URL web của sinh viên
+public class LoginTest extends BaseUITest {
 
-    @BeforeEach
-    public void setUp() {
-        ChromeOptions options = new ChromeOptions();
-        // Kiểm tra nếu đang chạy trên CI/CD GitHub Actions thì tự bật Headless
-        if (Boolean.parseBoolean(System.getenv("CI"))) {
-            options.addArguments("--headless=new");
-            options.addArguments("--no-sandbox");
-            options.addArguments("--disable-dev-shm-usage");
-        }
-        
-        driver = new ChromeDriver(options);
-        driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(5));
-        driver.manage().window().maximize();
-        loginPage = new LoginPage(driver);
+    @DataProvider(name = "loginAccounts")
+    public Object[][] getLoginData() {
+        return new Object[][]{
+                {"admin", "Admin@123", true},
+                {"admin", "WrongPass@123", false},
+                {"unknownUser", "123456", false}
+        };
     }
 
-    @AfterEach
-    public void tearDown() {
-        if (driver != null) {
-            driver.quit();
-        }
-    }
+    @Test(dataProvider = "loginAccounts", groups = "smoke",
+          description = "Kiểm thử đăng nhập Admin FOODGO theo bộ dữ liệu DataProvider")
+    public void testAdminLoginDataDriven(String username, String password, boolean expectedSuccess) {
+        LoginPage loginPage = new LoginPage(getDriver());
+        loginPage.open(baseUrl);
+        loginPage.login(username, password);
 
-    @Test
-    @DisplayName("Test giao diện đăng nhập thành công")
-    @Disabled("Bỏ comment @Disabled khi đã khởi động web ở local để chạy thật")
-    public void testLoginSuccessUI() {
-        driver.get(BASE_URL);
-        loginPage.login("admin", "123");
-        Assertions.assertTrue(driver.getCurrentUrl().contains("/home") || driver.getCurrentUrl().contains("/dashboard"),
-                "Sau khi đăng nhập thành công phải chuyển về trang chủ");
+        String currentUrl = getDriver().getCurrentUrl();
+        if (expectedSuccess) {
+            Assert.assertTrue(currentUrl.contains("/admin") && !currentUrl.contains("/admin/login"),
+                    "Đăng nhập hợp lệ phải chuyển hướng vào trang quản trị /admin, nhưng URL là: " + currentUrl);
+        } else {
+            Assert.assertTrue(loginPage.isErrorDisplayed(),
+                    "Đăng nhập sai phải hiển thị thông báo lỗi trên trang /admin/login");
+            Assert.assertFalse(loginPage.getErrorMessage().isBlank(),
+                    "Nội dung thông báo lỗi không được để trống");
+        }
     }
 }
-

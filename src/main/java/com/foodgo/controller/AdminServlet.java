@@ -4,6 +4,7 @@ package com.foodgo.controller;
 import com.foodgo.dao.ProductDAO;
 import com.foodgo.dao.OrderDAO;
 import com.foodgo.model.Product;
+import com.foodgo.util.ProductValidator;
 
 import jakarta.servlet.*;
 import jakarta.servlet.annotation.WebServlet;
@@ -76,6 +77,12 @@ public class AdminServlet extends HttpServlet {
 
             } else if ("save".equals(action)) {
 
+                String rawName = req.getParameter("name");
+                BigDecimal price = new BigDecimal(req.getParameter("price"));
+                int stock = Integer.parseInt(req.getParameter("stock"));
+
+                ProductValidator.validate(rawName, price, stock);
+
                 Product p = new Product();
 
                 p.setId(getRequiredId(req));
@@ -84,25 +91,12 @@ public class AdminServlet extends HttpServlet {
                     Integer.parseInt(req.getParameter("categoryId"))
                 );
 
-                p.setName(req.getParameter("name").trim());
+                p.setName(rawName.trim());
                 p.setDescription(req.getParameter("description"));
-                p.setPrice(new BigDecimal(req.getParameter("price")));
-
-                p.setStock(
-                    Integer.parseInt(req.getParameter("stock"))
-                );
-
+                p.setPrice(price);
+                p.setStock(stock);
                 p.setImageUrl(req.getParameter("imageUrl"));
                 p.setActive(true);
-
-                if (p.getName().isBlank()
-                        || p.getPrice().signum() < 0
-                        || p.getStock() < 0) {
-
-                    throw new IllegalArgumentException(
-                        "Du lieu khong hop le"
-                    );
-                }
 
                 dao.save(p);
 
